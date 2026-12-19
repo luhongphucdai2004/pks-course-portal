@@ -11,6 +11,7 @@ import type {
   ApiErrorResponse,
   FieldError,
 } from '../interfaces/api-error.interface.js';
+import { mapPrismaError } from './prisma-error.mapper.js';
 
 export const INTERNAL_ERROR_MESSAGE = 'Lỗi hệ thống, vui lòng thử lại sau';
 export const INVALID_JSON_MESSAGE = 'Body JSON không hợp lệ';
@@ -21,6 +22,11 @@ export const INVALID_JSON_MESSAGE = 'Body JSON không hợp lệ';
  */
 export function buildErrorResponse(exception: unknown): ApiErrorResponse {
   if (!(exception instanceof HttpException)) {
+    // Lỗi Prisma dự đoán được (trùng, vi phạm ràng buộc, mất kết nối...) -> status + câu tiếng Việt
+    const prismaError = mapPrismaError(exception);
+    if (prismaError) {
+      return { success: false, ...prismaError, errors: [] };
+    }
     return {
       success: false,
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
