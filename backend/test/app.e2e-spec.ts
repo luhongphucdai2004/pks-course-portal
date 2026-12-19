@@ -29,6 +29,32 @@ describe('AppController (e2e)', () => {
     return request(app.getHttpServer()).get('/').expect(404);
   });
 
+  it('unknown route returns 404 in the shared error format', () => {
+    return request(app.getHttpServer())
+      .get('/api/khong-ton-tai')
+      .expect(404)
+      .expect({
+        success: false,
+        statusCode: 404,
+        message: 'Không tìm thấy đường dẫn GET /api/khong-ton-tai',
+        errors: [],
+      });
+  });
+
+  it('malformed JSON body returns 400 in the shared error format', () => {
+    return request(app.getHttpServer())
+      .post('/api')
+      .set('Content-Type', 'application/json')
+      .send('{"email": ')
+      .expect(400)
+      .expect({
+        success: false,
+        statusCode: 400,
+        message: 'Body JSON không hợp lệ',
+        errors: [],
+      });
+  });
+
   afterEach(async () => {
     await app.close();
   });

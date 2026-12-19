@@ -55,9 +55,9 @@ Tài liệu liên quan: [de-bai.md](de-bai.md) · [ui-guidelines.md](ui-guidelin
   - **Commit:** `chore(backend): add config module, global validation pipe and api prefix`
 
 - [ ] **A0.2 Định dạng lỗi thống nhất + tiện ích ngày tháng**
-  - **Mục tiêu:** mọi lỗi (validation, 404, 401, 403, 409, 500, lỗi Prisma) đều trả đúng cấu trúc JSON chung. Có hàm chuyển `Date` → `YYYY-MM-DD` theo `Asia/Ho_Chi_Minh`.
-  - **File:** `backend/src/common/filters/http-exception.filter.ts` (tạo), `backend/src/common/utils/date.util.ts` (tạo), `backend/src/main.ts` (sửa: đăng ký filter, cấu hình `exceptionFactory` của ValidationPipe để gom lỗi vào `errors`).
-  - **Xong khi:** gửi body sai → nhận `{ success:false, statusCode:400, message, errors:[...] }`; gọi URL không tồn tại → 404 cùng cấu trúc.
+  - **Mục tiêu:** mọi lỗi (validation, JSON hỏng, 404, 401, 403, 409, 500) đều trả đúng cấu trúc JSON chung, câu báo lỗi tiếng Việt; lỗi 500 không lộ chi tiết. Có hàm chuyển `Date` → `YYYY-MM-DD` theo `Asia/Ho_Chi_Minh`. (Lỗi Prisma được bổ sung ở A1.2.)
+  - **File:** `backend/src/common/filters/http-exception.filter.ts`, `backend/src/common/validation/validation-exception.factory.ts`, `backend/src/common/interfaces/api-error.interface.ts`, `backend/src/common/utils/date.util.ts` + các file `*.spec.ts` tương ứng (tạo), `backend/src/app.setup.ts` (sửa: đăng ký filter, gắn `exceptionFactory` vào ValidationPipe), `backend/test/app.e2e-spec.ts` (sửa).
+  - **Xong khi:** gửi body sai → nhận `{ success:false, statusCode:400, message, errors:[{ field, message }] }`; gọi URL không tồn tại → 404 cùng cấu trúc; test qua.
   - **Commit:** `feat(backend): add global exception filter and date formatting util`
 
 ### Giai đoạn A1: Database
@@ -69,9 +69,9 @@ Tài liệu liên quan: [de-bai.md](de-bai.md) · [ui-guidelines.md](ui-guidelin
   - **Commit:** `feat(db): add prisma schema for users, courses and enrollments`
 
 - [ ] **A1.2 PrismaModule dùng chung**
-  - **Mục tiêu:** có `PrismaService` để các module khác inject, tự kết nối / ngắt kết nối.
-  - **File:** `backend/src/prisma/prisma.module.ts`, `backend/src/prisma/prisma.service.ts` (tạo), `backend/src/app.module.ts` (sửa).
-  - **Xong khi:** app khởi động không lỗi kết nối DB; build + lint qua.
+  - **Mục tiêu:** có `PrismaService` để các module khác inject, tự kết nối / ngắt kết nối. Bổ sung vào exception filter: lỗi Prisma `P2002` (trùng unique) → 409, `P2025` (không tìm thấy bản ghi) → 404, đúng cấu trúc lỗi chung.
+  - **File:** `backend/src/prisma/prisma.module.ts`, `backend/src/prisma/prisma.service.ts` (tạo), `backend/src/app.module.ts`, `backend/src/common/filters/http-exception.filter.ts` (+ spec) (sửa).
+  - **Xong khi:** app khởi động không lỗi kết nối DB; lỗi Prisma được trả đúng cấu trúc; build + lint + test qua.
   - **Commit:** `feat(db): add global prisma module`
 
 ### Giai đoạn A2: Xác thực (Auth)
