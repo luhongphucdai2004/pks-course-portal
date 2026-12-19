@@ -3,3 +3,9 @@ dist/
 .env
 .env.*
 !.env.example
+
+# File tạm sinh ra khi build TypeScript
+*.tsbuildinfo
+
+# Prisma Client tự sinh (tạo lại bằng `npm run prisma:generate`)
+backend/src/generated/
