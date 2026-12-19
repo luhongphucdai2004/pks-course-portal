@@ -1,0 +1,76 @@
+// Schema database của PKS Course Portal.
+// Trong code dùng camelCase, trong database dùng snake_case (@map / @@map).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  CANCELLED
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  fullName  String   @map("full_name") @db.VarChar(100)
+  email     String   @unique @db.VarChar(255)
+  password  String   @db.VarChar(255) // chuỗi hash bcrypt, không bao giờ lưu mật khẩu gốc
+  role      Role     @default(STUDENT)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  enrollments Enrollment[]
+
+  @@map("users")
+}
+
+model Course {
+  id               Int      @id @default(autoincrement())
+  title            String   @db.VarChar(200)
+  category         String   @db.VarChar(100)
+  instructor       String   @db.VarChar(100)
+  shortDescription String   @map("short_description") @db.VarChar(300)
+  description      String   @db.Text
+  fee              Int // học phí (VND)
+  capacity         Int // sĩ số tối đa
+  enrolledCount    Int      @default(0) @map("enrolled_count") // số học viên đã ghi danh (ACTIVE)
+  isHidden         Boolean  @default(false) @map("is_hidden")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  enrollments Enrollment[]
+
+  // Ràng buộc CHECK (enrolled_count <= capacity, ...) được thêm thủ công trong file migration
+  @@index([category])
+  @@map("courses")
+}
+
+model Enrollment {
+  id         Int              @id @default(autoincrement())
+  userId     Int              @map("user_id")
+  courseId   Int              @map("course_id")
+  status     EnrollmentStatus @default(ACTIVE)
+  enrolledAt DateTime         @default(now()) @map("enrolled_at")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+
+  // Restrict: không cho xóa user / course khi vẫn còn bản ghi ghi danh
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  // Một học viên chỉ ghi danh một khóa MỘT lần
+  @@unique([userId, courseId])
+  @@index([courseId])
+  @@map("enrollments")
+}

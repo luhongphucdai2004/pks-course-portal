@@ -63,13 +63,13 @@ Tài liệu liên quan: [de-bai.md](de-bai.md) · [ui-guidelines.md](ui-guidelin
 ### Giai đoạn A1: Database
 
 - [ ] **A1.1 Cài Prisma + viết schema**
-  - **Mục tiêu:** tạo 3 bảng `User`, `Course`, `Enrollment` và 2 enum `Role`, `EnrollmentStatus` theo bảng thiết kế ở trên, migrate lên Neon.
-  - **File:** `backend/prisma/schema.prisma` (tạo), `backend/prisma/migrations/*` (tự sinh), `backend/package.json` (thêm `prisma`, `@prisma/client`, script `prisma:migrate`, `prisma:generate`).
-  - **Xong khi:** `npx prisma migrate dev --name init` chạy thành công; `npx prisma studio` thấy 3 bảng; có unique `(userId, courseId)`.
+  - **Mục tiêu:** tạo 3 bảng `users`, `courses`, `enrollments` (snake_case trong DB) và 2 enum `Role`, `EnrollmentStatus` theo bảng thiết kế ở trên, khóa ngoại `Restrict`, thêm CHECK constraint (`capacity > 0`, `fee >= 0`, `0 <= enrolled_count <= capacity`), migrate lên Neon. Dùng Prisma 7.10.1 (`prisma.config.ts`, generator `prisma-client`, code sinh ra ở `src/generated/prisma` không commit).
+  - **File:** `backend/prisma/schema.prisma`, `backend/prisma.config.ts` (tạo), `backend/prisma/migrations/*` (sinh ra + thêm CHECK thủ công), `backend/package.json` (Prisma 7.10.1, `@prisma/adapter-pg`, `pg`, `dotenv`, script `prisma:*`, `postinstall`), `backend/.oxlintrc.json`, `.gitignore`.
+  - **Xong khi:** `npm run prisma:migrate` chạy thành công; `npm run prisma:studio` thấy 3 bảng; có unique `(user_id, course_id)` và các CHECK constraint.
   - **Commit:** `feat(db): add prisma schema for users, courses and enrollments`
 
 - [ ] **A1.2 PrismaModule dùng chung**
-  - **Mục tiêu:** có `PrismaService` để các module khác inject, tự kết nối / ngắt kết nối. Bổ sung vào exception filter: lỗi Prisma `P2002` (trùng unique) → 409, `P2025` (không tìm thấy bản ghi) → 404, đúng cấu trúc lỗi chung.
+  - **Mục tiêu:** có `PrismaService` để các module khác inject, tự kết nối / ngắt kết nối. Bổ sung vào exception filter: lỗi Prisma `P2002` (trùng unique) → 409, `P2025` (không tìm thấy bản ghi) → 404, `P2003` (vi phạm khóa ngoại, vd xóa khóa học còn người ghi danh) → 409, và **lỗi vi phạm CHECK constraint** (Postgres mã `23514`) → 400/409 với câu tiếng Việt theo tên ràng buộc (vd `courses_enrolled_count_within_capacity_check` → 409 "Khóa học đã hết chỗ" / "Sĩ số không được thấp hơn số học viên đã ghi danh"). **Không để lỗi Prisma nào thành 500.** Tất cả đúng cấu trúc lỗi chung.
   - **File:** `backend/src/prisma/prisma.module.ts`, `backend/src/prisma/prisma.service.ts` (tạo), `backend/src/app.module.ts`, `backend/src/common/filters/http-exception.filter.ts` (+ spec) (sửa).
   - **Xong khi:** app khởi động không lỗi kết nối DB; lỗi Prisma được trả đúng cấu trúc; build + lint + test qua.
   - **Commit:** `feat(db): add global prisma module`
